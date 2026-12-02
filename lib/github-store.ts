@@ -2,11 +2,20 @@ import { createHash, randomUUID } from "node:crypto";
 
 type Entry = { path: string; content?: string; encoding?: "utf-8" | "base64"; delete?: boolean };
 type MediaRecord = { id: string; path: string; url: string; type: string; mimeType: string; size: number; sha256: string; name: string };
+type StoredMedia = { id: string; url: string; type: string; mimeType: string; name?: string; size?: number };
 type StoredPost = {
   id: string; caption: string; category: string; created_at: string; published_at: string;
   handle: string; display_name: string; reactions_count: number; comments_count: number;
-  media: Array<{ id: string; url: string; type: string; mimeType: string; name?: string; size?: number }>;
+  media: StoredMedia[];
 };
+type PostIndexEntry = { id: string; path: string; createdAt: string };
+type PostIndex = { version: number; updatedAt: string | null; posts: PostIndexEntry[] };
+type GithubContentFile = { encoding?: string; content?: string };
+type GithubRef = { object: { sha: string } };
+type GithubCommitData = { tree: { sha: string } };
+type GithubBlob = { sha: string };
+type GithubCreatedCommit = { sha: string };
+type GithubTreeEntry = { path: string; mode: "100644"; type: "blob"; sha: string | null };
 
 const API = "https://api.github.com";
 const API_VERSION = "2022-11-28";
@@ -21,7 +30,7 @@ function config(write = false) {
   return { owner, name, branch, token };
 }
 
-async function request(path: string, init: RequestInit = {}, write = false): Promise<any> {
+async function request(path: string, init: RequestInit = {}, write = false): Promise<unknown> {
   const c = config(write);
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/vnd.github+json");
@@ -36,7 +45,7 @@ async function request(path: string, init: RequestInit = {}, write = false): Pro
     throw new Error("GitHub API " + response.status + ": " + detail.slice(0, 350));
   }
   if (response.status === 204) return null;
-  return response.json();
+  return response.json() as Promise<unknown>;
 }
 
 function encodePath(path: string) {
@@ -46,7 +55,7 @@ function encodePath(path: string) {
 export async function readRepositoryFile(path: string): Promise<string | null> {
   const { branch } = config();
   try {
-    const data = await request("/contents/" + encodePath(path) + "?ref=" + encodeURIComponent(branch));
+    const data = await request("/contents/" + encodePath(path) + "?ref=" + encodeURIComponent(branch)) as GithubContentFile;
     if (data.encoding !== "base64" || typeof data.content !== "string") return null;
     return Buffer.from(data.content.replace(/\s/g, ""), "base64").toString("utf8");
   } catch (error) {
@@ -58,10 +67,10 @@ export async function readRepositoryFile(path: string): Promise<string | null> {
 async function commitEntries(entries: Entry[], message: string) {
   const c = config(true);
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const ref = await request("/git/ref/heads/" + encodeURIComponent(c.branch));
-    const parentSha = ref.object.sha as string;
-    const parent = await request("/git/commits/" + parentSha);
-    const treeEntries = [];
+    const ref = await request("/git/ref/heads/" + encodeURIComponent(c.branch)) as GithubRef;
+    const parentSha = ref.object.sha;
+    const parent = await request("/git/commits/" + parentSha) as GithubCommitData;
+    const treeEntries: GithubTreeEntry[] = [];
     for (const entry of entries) {
       if (entry.delete) {
         treeEntries.push({ path: entry.path, mode: "100644", type: "blob", sha: null });
@@ -69,24 +78,24 @@ async function commitEntries(entries: Entry[], message: string) {
         const blob = await request("/git/blobs", {
           method: "POST",
           body: JSON.stringify({ content: entry.content || "", encoding: entry.encoding || "utf-8" }),
-        }, true);
+        }, true) as GithubBlob;
         treeEntries.push({ path: entry.path, mode: "100644", type: "blob", sha: blob.sha });
       }
     }
     const tree = await request("/git/trees", {
       method: "POST",
       body: JSON.stringify({ base_tree: parent.tree.sha, tree: treeEntries }),
-    }, true);
+    }, true) as GithubBlob;
     const commit = await request("/git/commits", {
       method: "POST",
       body: JSON.stringify({ message, tree: tree.sha, parents: [parentSha] }),
-    }, true);
+    }, true) as GithubCreatedCommit;
     try {
       await request("/git/refs/heads/" + encodeURIComponent(c.branch), {
         method: "PATCH",
         body: JSON.stringify({ sha: commit.sha, force: false }),
       }, true);
-      return commit.sha as string;
+      return commit.sha;
     } catch (error) {
       if (attempt === 2 || !/GitHub API (409|422)/.test(String(error))) throw error;
     }
@@ -131,8 +140,8 @@ export async function publishPost(input: { caption: string; category: string; me
   const id = randomUUID();
   const folder = now.toISOString().slice(0, 7).replace("-", "/");
   const path = "posts/" + folder + "/" + id + "/post.json";
-  const media = records.map(({ id: mediaId, url, type, mimeType, size, name, sha256 }) => ({
-    id: mediaId, url, type, mimeType, size, name, sha256,
+  const media: StoredMedia[] = records.map(({ id: mediaId, url, type, mimeType, size, name }) => ({
+    id: mediaId, url, type, mimeType, size, name,
   }));
   const post: StoredPost = {
     id,
@@ -148,12 +157,12 @@ export async function publishPost(input: { caption: string; category: string; me
   };
 
   const indexRaw = await readRepositoryFile("index/posts.json");
-  const index = indexRaw ? JSON.parse(indexRaw) : { version: 1, updatedAt: null, posts: [] };
-  const posts = Array.isArray(index.posts) ? index.posts : [];
-  const nextIndex = {
+  const parsed = indexRaw ? JSON.parse(indexRaw) as Partial<PostIndex> : {};
+  const posts: PostIndexEntry[] = Array.isArray(parsed.posts) ? parsed.posts : [];
+  const nextIndex: PostIndex = {
     version: 1,
     updatedAt: now.toISOString(),
-    posts: [{ id, path, createdAt: now.toISOString() }, ...posts.filter((item: any) => item.id !== id)].slice(0, 500),
+    posts: [{ id, path, createdAt: now.toISOString() }, ...posts.filter((item) => item.id !== id)].slice(0, 500),
   };
   const entries: Entry[] = [
     { path, content: JSON.stringify(post, null, 2) + "\n" },
@@ -164,11 +173,11 @@ export async function publishPost(input: { caption: string; category: string; me
   return post;
 }
 
-export async function listPublicPosts(limit = 30) {
+export async function listPublicPosts(limit = 30): Promise<StoredPost[]> {
   const raw = await readRepositoryFile("index/posts.json");
-  if (!raw) return [] as StoredPost[];
-  const index = JSON.parse(raw);
-  const records = Array.isArray(index.posts) ? index.posts.slice(0, limit) : [];
+  if (!raw) return [];
+  const parsed = JSON.parse(raw) as Partial<PostIndex>;
+  const records = Array.isArray(parsed.posts) ? parsed.posts.slice(0, limit) : [];
   const posts: StoredPost[] = [];
   for (const item of records) {
     if (!item || typeof item.path !== "string" || !item.path.startsWith("posts/")) continue;
