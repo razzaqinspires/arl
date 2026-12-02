@@ -269,3 +269,76 @@ export async function saveProfileAsset(file: File, buffer: Buffer, extension: st
   await commitEntries([{ path, content: buffer.toString("base64"), encoding: "base64" }], "profile: upload " + kind + " asset " + id);
   return record;
 }
+
+type StoredStory = {
+  id: string; caption: string; created_at: string; expires_at: string;
+  handle: string; display_name: string; media: StoredMedia[];
+};
+type StoryIndexEntry = { id: string; path: string; createdAt: string; expiresAt: string };
+type StoryIndex = { version: number; updatedAt: string | null; stories: StoryIndexEntry[] };
+
+export async function publishStory(input: { mediaId: string; caption: string }) {
+  if (!/^[0-9a-f-]{36}$/i.test(input.mediaId)) throw new Error("ID media story tidak valid.");
+  const raw = await readRepositoryFile("staged-media/" + input.mediaId + ".json");
+  if (!raw) throw new Error("Media story tidak ditemukan di repository database.");
+  const record = JSON.parse(raw) as MediaRecord;
+  if (record.id !== input.mediaId || record.type !== "image" || !record.path.startsWith("media/")) {
+    throw new Error("Story hanya menerima satu gambar yang tervalidasi.");
+  }
+  const now = new Date();
+  const expires = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const id = randomUUID();
+  const folder = now.toISOString().slice(0, 7).replace("-", "/");
+  const path = "stories/" + folder + "/" + id + "/story.json";
+  const c = config();
+  const story: StoredStory = {
+    id,
+    caption: input.caption.trim().slice(0, 180),
+    created_at: now.toISOString(),
+    expires_at: expires.toISOString(),
+    handle: "arvenjiho",
+    display_name: "ARVEN",
+    media: [{
+      id: record.id,
+      url: "https://raw.githubusercontent.com/" + c.owner + "/" + c.name + "/" + encodeURIComponent(c.branch) + "/" + record.path,
+      type: "image",
+      mimeType: record.mimeType,
+      name: record.name,
+    }],
+  };
+  const rawIndex = await readRepositoryFile("index/stories.json");
+  const parsed = rawIndex ? JSON.parse(rawIndex) as Partial<StoryIndex> : {};
+  const previous = Array.isArray(parsed.stories) ? parsed.stories : [];
+  const index: StoryIndex = {
+    version: 1,
+    updatedAt: now.toISOString(),
+    stories: [{ id, path, createdAt: now.toISOString(), expiresAt: expires.toISOString() }, ...previous.filter((item) => Date.parse(item.expiresAt) > now.getTime())].slice(0, 200),
+  };
+  await commitEntries([
+    { path, content: JSON.stringify(story, null, 2) + "\n" },
+    { path: "index/stories.json", content: JSON.stringify(index, null, 2) + "\n" },
+    { path: "staged-media/" + input.mediaId + ".json", delete: true },
+  ], "story: publish 24h story " + id);
+  return story;
+}
+
+export async function listPublicStories(limit = 30): Promise<StoredStory[]> {
+  const raw = await readRepositoryFile("index/stories.json");
+  if (!raw) return [];
+  const parsed = JSON.parse(raw) as Partial<StoryIndex>;
+  const now = Date.now();
+  const entries = Array.isArray(parsed.stories) ? parsed.stories.filter((item) => Date.parse(item.expiresAt) > now).slice(0, limit) : [];
+  const stories: StoredStory[] = [];
+  for (const item of entries) {
+    if (!item || typeof item.path !== "string" || !item.path.startsWith("stories/")) continue;
+    const data = await readRepositoryFile(item.path);
+    if (!data) continue;
+    try {
+      const story = JSON.parse(data) as StoredStory;
+      if (story.id && Date.parse(story.expires_at) > now && story.media?.length) stories.push(story);
+    } catch {
+      // Ignore malformed records and keep the rest of the index available.
+    }
+  }
+  return stories;
+}
