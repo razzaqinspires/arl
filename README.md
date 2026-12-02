@@ -69,7 +69,7 @@ The content repository is public in this release. Profile information, published
 
 ARL 0.2.0 is a single-creator release. Profile metadata/media, posts, post media and story records persist server-side in the GitHub database. Stories are hidden after their 24-hour expiry when the story list is read; the source media files remain in the repository for audit/retention and are not automatically deleted.
 
-Resonance, bookmarks, and follow controls are browser-side interactions. Comments/replies are not yet a shared messaging service. Trending values and Active Nodes are preview surfaces, not live analytics or presence. Community Spaces are visual previews without room membership, chat, or moderation. Followers-only and Circle privacy are not available while the content database is public.
+Resonance, comments, reposts, bookmarks, and follow controls are browser-local interactions in this release. They are persisted only in the current browser and are not shared across users or devices. Trending values and Active Nodes are preview surfaces, not live analytics or presence. Community Spaces are visual previews without room membership, chat, or moderation. Followers-only and Circle privacy are not available while the content database is public.
 
 ## API surface
 
@@ -94,6 +94,7 @@ npm run build
 
 - [Detailed product requirements](docs/PRODUCT_REQUIREMENTS.md)
 - [Profile Studio](docs/PROFILE_STUDIO.md)
+- [Stories 24-hour lifecycle](docs/STORIES.md)
 - [Brand asset inventory](docs/BRAND_ASSETS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Storage operations](docs/OPERATIONS.md)
