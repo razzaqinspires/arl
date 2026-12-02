@@ -143,14 +143,15 @@ export async function publishPost(input: { caption: string; category: string; me
   const media: StoredMedia[] = records.map(({ id: mediaId, url, type, mimeType, size, name }) => ({
     id: mediaId, url, type, mimeType, size, name,
   }));
+  const creatorProfile = await getCreatorProfile();
   const post: StoredPost = {
     id,
     caption: input.caption,
     category: input.category,
     created_at: now.toISOString(),
     published_at: now.toISOString(),
-    handle: "arvenjiho",
-    display_name: "ARVEN",
+    handle: creatorProfile.handle,
+    display_name: creatorProfile.displayName,
     reactions_count: 0,
     comments_count: 0,
     media,
@@ -291,13 +292,14 @@ export async function publishStory(input: { mediaId: string; caption: string }) 
   const folder = now.toISOString().slice(0, 7).replace("-", "/");
   const path = "stories/" + folder + "/" + id + "/story.json";
   const c = config();
+  const creatorProfile = await getCreatorProfile();
   const story: StoredStory = {
     id,
     caption: input.caption.trim().slice(0, 180),
     created_at: now.toISOString(),
     expires_at: expires.toISOString(),
-    handle: "arvenjiho",
-    display_name: "ARVEN",
+    handle: creatorProfile.handle,
+    display_name: creatorProfile.displayName,
     media: [{
       id: record.id,
       url: "https://raw.githubusercontent.com/" + c.owner + "/" + c.name + "/" + encodeURIComponent(c.branch) + "/" + record.path,
