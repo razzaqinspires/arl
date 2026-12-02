@@ -196,3 +196,76 @@ export async function listPublicPosts(limit = 30): Promise<StoredPost[]> {
 export function databaseConfigured() {
   return Boolean(process.env.ARL_DATABASE_REPOSITORY || "razzaqinspires/arl-database");
 }
+
+export type CreatorProfile = {
+  displayName: string;
+  handle: string;
+  bio: string;
+  role: string;
+  location: string;
+  website: string;
+  joinedAt: string;
+  avatarUrl: string;
+  coverUrl: string;
+  coverTheme: string;
+};
+
+export const DEFAULT_CREATOR_PROFILE: CreatorProfile = {
+  displayName: "ARVEN",
+  handle: "arvenjiho",
+  bio: "Membangun produk digital, eksperimen AI, dan pengalaman kreatif.",
+  role: "Creative Technologist · Founder",
+  location: "Indonesia",
+  website: "",
+  joinedAt: "December 2026",
+  avatarUrl: "",
+  coverUrl: "",
+  coverTheme: "aurora",
+};
+
+export async function getCreatorProfile(): Promise<CreatorProfile> {
+  const raw = await readRepositoryFile("profiles/arvenjiho/profile.json");
+  if (!raw) return DEFAULT_CREATOR_PROFILE;
+  try {
+    return { ...DEFAULT_CREATOR_PROFILE, ...(JSON.parse(raw) as Partial<CreatorProfile>) };
+  } catch {
+    return DEFAULT_CREATOR_PROFILE;
+  }
+}
+
+export async function updateCreatorProfile(input: CreatorProfile): Promise<CreatorProfile> {
+  const profile: CreatorProfile = {
+    displayName: input.displayName.trim().slice(0, 60),
+    handle: input.handle.trim().replace(/[^a-zA-Z0-9_.]/g, "").slice(0, 30),
+    bio: input.bio.trim().slice(0, 240),
+    role: input.role.trim().slice(0, 80),
+    location: input.location.trim().slice(0, 80),
+    website: input.website.trim().slice(0, 180),
+    joinedAt: input.joinedAt || DEFAULT_CREATOR_PROFILE.joinedAt,
+    avatarUrl: input.avatarUrl || "",
+    coverUrl: input.coverUrl || "",
+    coverTheme: ["aurora", "botanical", "nocturne", "paper"].includes(input.coverTheme) ? input.coverTheme : "aurora",
+  };
+  if (!profile.displayName || !profile.handle) throw new Error("Nama tampilan dan username wajib diisi.");
+  await commitEntries([
+    { path: "profiles/arvenjiho/profile.json", content: JSON.stringify(profile, null, 2) + "\n" },
+  ], "profile: update ARVEN creator profile");
+  return profile;
+}
+
+export async function saveProfileAsset(file: File, buffer: Buffer, extension: string, kind: "avatar" | "cover") {
+  const c = config(true);
+  const id = randomUUID();
+  const path = "profiles/arvenjiho/" + kind + "/" + id + "." + extension;
+  const record = {
+    id, path,
+    url: "https://raw.githubusercontent.com/" + c.owner + "/" + c.name + "/" + encodeURIComponent(c.branch) + "/" + path,
+    type: "image",
+    mimeType: file.type,
+    size: buffer.length,
+    sha256: createHash("sha256").update(buffer).digest("hex"),
+    name: file.name.slice(0, 180),
+  };
+  await commitEntries([{ path, content: buffer.toString("base64"), encoding: "base64" }], "profile: upload " + kind + " asset " + id);
+  return record;
+}
