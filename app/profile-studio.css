@@ -28,7 +28,7 @@
 .profile-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:11px;color:#868e95;font-size:9px}
 .profile-meta a,.profile-meta span{display:inline-flex;align-items:center;gap:5px}
 .profile-edit-trigger{flex:0 0 auto;margin-top:55px;padding:9px 12px;border:1px solid #cfd4d4;border-radius:6px;background:#fff;color:#29343c;font-size:10px;font-weight:700}
-.profile-studio-stats{display:grid;grid-template-columns:repeat(4,1fr);margin:0 24px;padding:14px 0;border-top:1px solid #e6e4dd;border-bottom:1px solid #e6e4dd}
+.profile-studio-stats{display:grid;grid-template-columns:repeat(5,1fr);margin:0 24px;padding:14px 0;border-top:1px solid #e6e4dd;border-bottom:1px solid #e6e4dd}
 .profile-studio-stats button{display:grid;gap:3px;border:0;border-right:1px solid #e6e4dd;background:none;text-align:center}
 .profile-studio-stats button:last-child{border:0}
 .profile-studio-stats b{font:24px var(--display);color:#27323b}
