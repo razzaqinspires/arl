@@ -20,6 +20,7 @@
 - Added story composer, media upload, full-screen viewer, progress bar, reactions/reply controls, and expiry metadata.
 - Added story persistence endpoints and 24-hour visibility filtering.
 - Added bookmark view and share controls to feed cards.
+- Added local persistence for resonance, bookmarks, reposts, and discussion drafts in the current browser.
 - Ensured new posts and stories use the saved creator display name and handle.
 - Updated README and detailed product/brand/profile documentation.
 
