@@ -9,6 +9,7 @@ type Post = {
   handle: string; display_name: string; reactions_count: number; comments_count: number; media: MediaItem[];
 };
 type DraftMedia = { file: File; preview: string };
+type Story = { id: string; caption: string; created_at: string; expires_at: string; handle: string; display_name: string; media: { id: string; url: string; type: string; mimeType: string }[] };
 type Stats = { works: number; followers: number; following: number };
 const CATEGORIES = ["Semua", "Karya Visual", "Catatan Ide", "Eksperimen UI", "Audio", "Video", "Fotografi", "Cerita"];
 const EMPTY_STATS: Stats = { works: 0, followers: 0, following: 0 };
@@ -48,7 +49,16 @@ export default function ARLStudio() {
   const [notice, setNotice] = useState("");
   const [liked, setLiked] = useState<Set<string>>(new Set());
   const [bookmarks, setBookmarks] = useState<Set<string>>(new Set());
+  const [stories, setStories] = useState<Story[]>([]);
+  const [storyComposerOpen, setStoryComposerOpen] = useState(false);
+  const [storyViewer, setStoryViewer] = useState<Story | null>(null);
+  const [storyCaption, setStoryCaption] = useState("");
+  const [storyFile, setStoryFile] = useState<File | null>(null);
+  const [storyPreview, setStoryPreview] = useState<string | null>(null);
+  const [storyBusy, setStoryBusy] = useState(false);
+  const [storyReply, setStoryReply] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
+  const storyInput = useRef<HTMLInputElement>(null);
   const openProfile = () => setProfileOpen(true);
   const saveProfile = async (next: ProfileData) => {
     const response = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) });
@@ -58,9 +68,53 @@ export default function ARLStudio() {
     setNotice("Profil ARVEN berhasil disimpan ke GitHub database.");
   };
 
+  const chooseStory = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!creator) { setLoginOpen(true); return; }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 4 * 1024 * 1024) {
+      setNotice("Story menerima JPG, PNG, atau WebP maksimal 4 MB.");
+      return;
+    }
+    setStoryFile(file);
+    setStoryPreview(URL.createObjectURL(file));
+    setStoryCaption("");
+    setStoryComposerOpen(true);
+  };
+  const closeStoryComposer = () => {
+    if (storyPreview) URL.revokeObjectURL(storyPreview);
+    setStoryFile(null); setStoryPreview(null); setStoryCaption(""); setStoryComposerOpen(false);
+  };
+  const publishStory = async () => {
+    if (!creator) { setLoginOpen(true); return; }
+    if (!storyFile) return;
+    setStoryBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", storyFile);
+      const uploadResponse = await fetch("/api/media/upload", { method: "POST", body: form });
+      const uploadData = await uploadResponse.json() as { media?: { id: string }; error?: string };
+      if (!uploadResponse.ok || !uploadData.media?.id) throw new Error(uploadData.error || "Upload gambar story gagal.");
+      const response = await fetch("/api/stories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mediaId: uploadData.media.id, caption: storyCaption }) });
+      const data = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(data.error || "Story gagal dipublikasikan.");
+      closeStoryComposer();
+      await refresh();
+      setNotice("Story ARL aktif selama 24 jam.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Story gagal dipublikasikan.");
+    } finally { setStoryBusy(false); }
+  };
+  useEffect(() => {
+    if (!storyViewer) return;
+    const timer = window.setTimeout(() => setStoryViewer(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [storyViewer]);
+
   const refresh = useCallback(async () => {
     try {
-      const [postsResponse, authResponse, profileResponse] = await Promise.all([
+      const [postsResponse, authResponse, profileResponse, storiesResponse] = await Promise.all([
         fetch("/api/posts?limit=30", { cache: "no-store" }),
         fetch("/api/auth/status", { cache: "no-store" }),
         fetch("/api/profile", { cache: "no-store" }),
@@ -74,10 +128,6 @@ export default function ARLStudio() {
       if (authResponse.ok) {
         const data = await authResponse.json() as { creator: boolean };
         setCreator(Boolean(data.creator));
-      }
-      if (profileResponse.ok) {
-        const data = await profileResponse.json() as { profile?: ProfileData };
-        if (data.profile) setProfile(data.profile);
       }
       if (profileResponse.ok) {
         const data = await profileResponse.json() as { profile?: ProfileData };
@@ -175,7 +225,7 @@ export default function ARLStudio() {
 
         <section className="center-column">
           {view === "feed" ? <>
-            <section className="bento-card moments-card"><div className="section-row"><h2>Momen & Cerita</h2><span>Area cerita kreator</span></div><div className="moments-track"><button className="moment-add" onClick={() => creator ? setComposerOpen(true) : setLoginOpen(true)}><span>+</span><b>Bagikan Karya</b><small>Publikasi ke feed</small></button><div className="moment-empty"><span className="moment-symbol">AR</span><b>Ruang Cerita</b><small>Belum ada momen aktif</small></div><div className="moment-empty muted-moment"><span className="moment-symbol">✳</span><b>24 Jam</b><small>Stories menyusul</small></div></div></section>
+            <section className="bento-card moments-card"><div className="section-row"><div><h2>Stories <span className="story-duration">· 24 JAM</span></h2><small className="story-subhead">Momen singkat dari creator ARL</small></div><button className="story-create-trigger" onClick={() => creator ? storyInput.current?.click() : setLoginOpen(true)}>+ Buat Cerita</button><input ref={storyInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={chooseStory}/></div><div className="moments-track story-strip"><button className="story-add" onClick={() => creator ? storyInput.current?.click() : setLoginOpen(true)}><span className="story-add-avatar">+</span><b>Story Anda</b></button>{stories.map((story) => <button className="story-item" key={story.id} onClick={() => { setStoryReply(""); setStoryViewer(story); }}><span className="story-ring"><img src={story.media[0]?.url} alt={story.display_name + " story"} onError={(event) => { event.currentTarget.style.opacity = "0"; }}/></span><b>{story.display_name}</b><small>{new Date(story.expires_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</small></button>)}{stories.length===0 && <div className="story-empty"><span className="story-empty-icon">ARL</span><b>Belum ada cerita</b><small>Story akan tersedia selama 24 jam</small></div>}</div></section>
             <div className="feed-heading"><div><span className="eyebrow">CREATOR FEED</span><h2>Jelajahi Karya</h2><p>Catatan, karya visual, audio, dan eksperimen terbaru.</p></div><button className="filter-button" onClick={() => setCategory(category === "Semua" ? "Karya Visual" : "Semua")}>{category === "Semua" ? "Filter" : category} <span>⌄</span></button></div>
             <div className="category-scroller">{CATEGORIES.map((item) => <button key={item} onClick={() => setCategory(item)} className={"category-chip " + (category === item ? "selected" : "")}>{item}</button>)}</div>
             {notice && <div className="notice-line" role="status">{notice}</div>}
@@ -196,6 +246,8 @@ export default function ARLStudio() {
       <div className="bottom-dock"><button onClick={() => setView("feed")}>⌂ <span>Beranda</span></button><button className="dock-upload" onClick={() => creator ? setComposerOpen(true) : setLoginOpen(true)}>＋ <span>Upload Media / Karya</span></button><button onClick={openProfile}>◉ <span>Profil</span></button></div>
       {composerOpen && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) setComposerOpen(false); }}><section className="modal-card" role="dialog" aria-modal="true"><div className="modal-heading"><div><span className="eyebrow">CREATOR STUDIO</span><h2>Studio Upload Media</h2></div><button className="close-button" onClick={() => setComposerOpen(false)} disabled={busy}>×</button></div><p className="modal-description">Setiap post dan file media akan dicatat ke repository database ARL.</p><textarea value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={5000} placeholder="Ceritakan ide, karya, atau momen terbarumu..." /><div className="upload-drop" onClick={() => fileInput.current?.click()} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") fileInput.current?.click(); }}><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,audio/mpeg,audio/wav" multiple hidden onChange={chooseFiles} /><span className="upload-plus">＋</span><b>Pilih foto, video, atau audio</b><small>JPG, PNG, WebP, GIF, MP4, MP3, WAV · Maks. 4 MB/file</small></div>{draftMedia.length > 0 && <div className="draft-media-grid">{draftMedia.map((item, i) => <div className="draft-media-item" key={item.file.name + item.file.lastModified}>{item.file.type.startsWith("image/") ? <img src={item.preview} alt={item.file.name} /> : <div className="file-preview">{item.file.type.startsWith("video/") ? "VIDEO" : "AUDIO"}</div>}<button onClick={() => removeDraft(i)}>×</button></div>)}</div>}<div className="composer-bottom"><select value={postCategory} onChange={(e) => setPostCategory(e.target.value)}>{CATEGORIES.slice(1).map((item) => <option key={item}>{item}</option>)}</select><span>{caption.length}/5000</span><button className="primary-button" onClick={publish} disabled={busy}>{busy ? "Memproses..." : "Publikasikan →"}</button></div>{notice && <p className="modal-notice" role="status">{notice}</p>}</section></div>}
       {loginOpen && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) setLoginOpen(false); }}><form className="modal-card login-card" onSubmit={submitLogin}><div className="modal-heading"><div><span className="eyebrow">ARL OWNER ACCESS</span><h2>Masuk Creator</h2></div><button type="button" className="close-button" onClick={() => setLoginOpen(false)}>×</button></div><p className="modal-description">Sesi creator dibutuhkan untuk menerbitkan karya.</p><label className="password-label">Password creator<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required maxLength={256} placeholder="Masukkan password creator" /></label><button className="primary-button login-submit" disabled={busy}>{busy ? "Memeriksa..." : "Masuk ke Studio →"}</button>{notice && <p className="modal-notice" role="status">{notice}</p>}<small className="security-note">Password diverifikasi di server dan tidak disimpan di browser.</small></form></div>}
+      {storyComposerOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !storyBusy) closeStoryComposer(); }}><section className="modal-card story-composer-modal" role="dialog" aria-modal="true"><div className="modal-heading"><div><span className="eyebrow">ARL STORIES · 24 HOURS</span><h2>Buat Cerita</h2></div><button className="close-button" onClick={closeStoryComposer} disabled={storyBusy}>×</button></div>{storyPreview && <img className="story-compose-preview" src={storyPreview} alt="Pratinjau story"/>}<textarea maxLength={180} value={storyCaption} onChange={(event) => setStoryCaption(event.target.value)} placeholder="Tambahkan cerita singkat…"/><div className="story-compose-footer"><span>{storyCaption.length}/180 · Kadaluarsa otomatis 24 jam setelah publikasi</span><button className="primary-button" onClick={() => void publishStory()} disabled={storyBusy || !storyFile}>{storyBusy ? "Mengunggah…" : "Publikasikan Story"}</button></div></section></div>}
+      {storyViewer && <div className="modal-backdrop story-viewer-backdrop" onClick={() => setStoryViewer(null)}><section className="story-viewer" onClick={(event) => event.stopPropagation()} style={{backgroundImage:"linear-gradient(0deg,rgba(0,0,0,.76),transparent 48%),url(" + JSON.stringify(storyViewer.media[0]?.url || "") + ")"}}><div className="story-progress"><i/></div><button className="story-viewer-close" onClick={() => setStoryViewer(null)}>×</button><div className="story-viewer-author"><span>{storyViewer.display_name.slice(0,2)}</span><b>{storyViewer.display_name}</b><small>· {new Date(storyViewer.created_at).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}</small></div><div className="story-viewer-caption">{storyViewer.caption || "A moment from the ARL creator space."}</div><div className="story-viewer-reply"><button onClick={() => setNotice("Reaksi story dikirim (demo lokal).")}>♥</button><input value={storyReply} onChange={(event) => setStoryReply(event.target.value)} placeholder="Balas cerita…"/><button onClick={() => { if (storyReply.trim()) setNotice("Balasan story belum tersinkronisasi ke server."); setStoryReply(""); }}>Kirim</button></div></section></div>}
       {profileOpen && <ProfileStudio profile={profile} posts={posts} stats={{ ...stats, works: stats.works || posts.length }} creator={creator} onClose={() => setProfileOpen(false)} onSave={saveProfile} onNeedLogin={() => { setProfileOpen(false); setLoginOpen(true); }} onOpenPost={() => { setProfileOpen(false); setView("feed"); setComposerOpen(true); }} />}
       <footer className="site-footer"><span>© {new Date().getFullYear()} ARL — ARVEN Library</span><span>CREATIVE WORK · MEDIA ARCHIVE · SOCIAL SPACE</span></footer>
     </div>
