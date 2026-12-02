@@ -64,7 +64,7 @@ export default function ARLStudio() {
       }
     } catch { setDatabaseReady(false); }
   }, []);
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {\n    const timer = window.setTimeout(() => { void refresh(); }, 0);\n    return () => window.clearTimeout(timer);\n  }, [refresh]);
 
   const visiblePosts = useMemo(() => posts.filter((post) => {
     const term = query.trim().toLowerCase();
