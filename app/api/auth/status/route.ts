@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isCreator } from "@/lib/auth";
+import { authConfigured, isCreator } from "@/lib/auth";
 import { databaseConfigured, listPublicPosts } from "@/lib/github-store";
 
 export const runtime = "nodejs";
@@ -13,5 +13,9 @@ export async function GET() {
   } catch {
     available = false;
   }
-  return NextResponse.json({ creator: await isCreator(), database: available });
+  return NextResponse.json({
+    creator: await isCreator(),
+    authConfigured: authConfigured(),
+    database: available,
+  });
 }
