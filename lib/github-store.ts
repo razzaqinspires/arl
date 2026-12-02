@@ -1,0 +1,189 @@
+import { createHash, randomUUID } from "node:crypto";
+
+type Entry = { path: string; content?: string; encoding?: "utf-8" | "base64"; delete?: boolean };
+type MediaRecord = { id: string; path: string; url: string; type: string; mimeType: string; size: number; sha256: string; name: string };
+type StoredPost = {
+  id: string; caption: string; category: string; created_at: string; published_at: string;
+  handle: string; display_name: string; reactions_count: number; comments_count: number;
+  media: Array<{ id: string; url: string; type: string; mimeType: string; name?: string; size?: number }>;
+};
+
+const API = "https://api.github.com";
+const API_VERSION = "2022-11-28";
+
+function config(write = false) {
+  const repository = process.env.ARL_DATABASE_REPOSITORY || "razzaqinspires/arl-database";
+  const [owner, name] = repository.split("/");
+  const branch = process.env.ARL_DATABASE_BRANCH || "main";
+  const token = process.env.ARL_DATABASE_TOKEN;
+  if (!owner || !name) throw new Error("ARL_DATABASE_REPOSITORY harus berformat owner/repository.");
+  if (write && !token) throw new Error("ARL_DATABASE_TOKEN belum dikonfigurasi di Vercel. Tambahkan fine-grained token dengan Contents read/write pada arl-database.");
+  return { owner, name, branch, token };
+}
+
+async function request(path: string, init: RequestInit = {}, write = false): Promise<any> {
+  const c = config(write);
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/vnd.github+json");
+  headers.set("X-GitHub-Api-Version", API_VERSION);
+  if (c.token) headers.set("Authorization", "Bearer " + c.token);
+  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const response = await fetch(API + "/repos/" + c.owner + "/" + c.name + path, {
+    ...init, headers, cache: "no-store",
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error("GitHub API " + response.status + ": " + detail.slice(0, 350));
+  }
+  if (response.status === 204) return null;
+  return response.json();
+}
+
+function encodePath(path: string) {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
+
+export async function readRepositoryFile(path: string): Promise<string | null> {
+  const { branch } = config();
+  try {
+    const data = await request("/contents/" + encodePath(path) + "?ref=" + encodeURIComponent(branch));
+    if (data.encoding !== "base64" || typeof data.content !== "string") return null;
+    return Buffer.from(data.content.replace(/\s/g, ""), "base64").toString("utf8");
+  } catch (error) {
+    if (String(error).includes("GitHub API 404")) return null;
+    throw error;
+  }
+}
+
+async function commitEntries(entries: Entry[], message: string) {
+  const c = config(true);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const ref = await request("/git/ref/heads/" + encodeURIComponent(c.branch));
+    const parentSha = ref.object.sha as string;
+    const parent = await request("/git/commits/" + parentSha);
+    const treeEntries = [];
+    for (const entry of entries) {
+      if (entry.delete) {
+        treeEntries.push({ path: entry.path, mode: "100644", type: "blob", sha: null });
+      } else {
+        const blob = await request("/git/blobs", {
+          method: "POST",
+          body: JSON.stringify({ content: entry.content || "", encoding: entry.encoding || "utf-8" }),
+        }, true);
+        treeEntries.push({ path: entry.path, mode: "100644", type: "blob", sha: blob.sha });
+      }
+    }
+    const tree = await request("/git/trees", {
+      method: "POST",
+      body: JSON.stringify({ base_tree: parent.tree.sha, tree: treeEntries }),
+    }, true);
+    const commit = await request("/git/commits", {
+      method: "POST",
+      body: JSON.stringify({ message, tree: tree.sha, parents: [parentSha] }),
+    }, true);
+    try {
+      await request("/git/refs/heads/" + encodeURIComponent(c.branch), {
+        method: "PATCH",
+        body: JSON.stringify({ sha: commit.sha, force: false }),
+      }, true);
+      return commit.sha as string;
+    } catch (error) {
+      if (attempt === 2 || !/GitHub API (409|422)/.test(String(error))) throw error;
+    }
+  }
+  throw new Error("Tidak dapat memperbarui branch database setelah tiga percobaan.");
+}
+
+export async function saveStagedMedia(file: File, buffer: Buffer, extension: string): Promise<MediaRecord> {
+  const c = config(true);
+  const id = randomUUID();
+  const now = new Date();
+  const folder = now.toISOString().slice(0, 7).replace("-", "/");
+  const path = "media/" + folder + "/" + id + "." + extension;
+  const record: MediaRecord = {
+    id, path,
+    url: "https://raw.githubusercontent.com/" + c.owner + "/" + c.name + "/" + encodeURIComponent(c.branch) + "/" + path,
+    type: file.type.startsWith("image/") ? "image" : file.type.startsWith("video/") ? "video" : "audio",
+    mimeType: file.type, size: buffer.length,
+    sha256: createHash("sha256").update(buffer).digest("hex"),
+    name: file.name.slice(0, 180),
+  };
+  const manifestPath = "staged-media/" + id + ".json";
+  await commitEntries([
+    { path, content: buffer.toString("base64"), encoding: "base64" },
+    { path: manifestPath, content: JSON.stringify(record, null, 2) + "\n" },
+  ], "media: upload asset " + id);
+  return record;
+}
+
+export async function publishPost(input: { caption: string; category: string; mediaIds: string[] }) {
+  const records: MediaRecord[] = [];
+  for (const id of input.mediaIds) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("ID media tidak valid.");
+    const raw = await readRepositoryFile("staged-media/" + id + ".json");
+    if (!raw) throw new Error("Media " + id + " tidak ditemukan di repository database.");
+    const record = JSON.parse(raw) as MediaRecord;
+    if (record.id !== id || !record.path.startsWith("media/")) throw new Error("Metadata media tidak valid.");
+    records.push(record);
+  }
+
+  const now = new Date();
+  const id = randomUUID();
+  const folder = now.toISOString().slice(0, 7).replace("-", "/");
+  const path = "posts/" + folder + "/" + id + "/post.json";
+  const media = records.map(({ id: mediaId, url, type, mimeType, size, name, sha256 }) => ({
+    id: mediaId, url, type, mimeType, size, name, sha256,
+  }));
+  const post: StoredPost = {
+    id,
+    caption: input.caption,
+    category: input.category,
+    created_at: now.toISOString(),
+    published_at: now.toISOString(),
+    handle: "razzaqinspires",
+    display_name: "Arifi Razzaq",
+    reactions_count: 0,
+    comments_count: 0,
+    media,
+  };
+
+  const indexRaw = await readRepositoryFile("index/posts.json");
+  const index = indexRaw ? JSON.parse(indexRaw) : { version: 1, updatedAt: null, posts: [] };
+  const posts = Array.isArray(index.posts) ? index.posts : [];
+  const nextIndex = {
+    version: 1,
+    updatedAt: now.toISOString(),
+    posts: [{ id, path, createdAt: now.toISOString() }, ...posts.filter((item: any) => item.id !== id)].slice(0, 500),
+  };
+  const entries: Entry[] = [
+    { path, content: JSON.stringify(post, null, 2) + "\n" },
+    { path: "index/posts.json", content: JSON.stringify(nextIndex, null, 2) + "\n" },
+    ...input.mediaIds.map((mediaId) => ({ path: "staged-media/" + mediaId + ".json", delete: true })),
+  ];
+  await commitEntries(entries, "post: publish " + id);
+  return post;
+}
+
+export async function listPublicPosts(limit = 30) {
+  const raw = await readRepositoryFile("index/posts.json");
+  if (!raw) return [] as StoredPost[];
+  const index = JSON.parse(raw);
+  const records = Array.isArray(index.posts) ? index.posts.slice(0, limit) : [];
+  const posts: StoredPost[] = [];
+  for (const item of records) {
+    if (!item || typeof item.path !== "string" || !item.path.startsWith("posts/")) continue;
+    const data = await readRepositoryFile(item.path);
+    if (!data) continue;
+    try {
+      const post = JSON.parse(data) as StoredPost;
+      if (post.id && post.published_at) posts.push(post);
+    } catch {
+      // Skip malformed records; canonical files remain available for repair.
+    }
+  }
+  return posts;
+}
+
+export function databaseConfigured() {
+  return Boolean(process.env.ARL_DATABASE_REPOSITORY || "razzaqinspires/arl-database");
+}
