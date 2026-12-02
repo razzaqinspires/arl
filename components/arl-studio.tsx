@@ -246,8 +246,36 @@ export default function ARLStudio() {
           </> : <section className="bento-card profile-showcase"><div className="profile-cover"><span>ARL / CREATOR PROFILE</span></div><div className="profile-overview"><button className="avatar-profile" onClick={openProfile} aria-label="Buka Profile Studio">{profile.avatarUrl ? <img src={profile.avatarUrl} alt={profile.displayName} onError={(event) => { event.currentTarget.style.display = "none"; }}/> : "AR"}</button><div className="profile-details"><h2>ARVEN</h2><b>@arvenjiho · Indonesia</b><p>Membangun produk digital, eksperimen AI, dan desain antarmuka generasi baru.</p></div><span className="creator-badge">Creator</span></div><div className="profile-stat-grid"><div><strong>{count(stats.works)}</strong><small>Karya diterbitkan</small></div><div><strong>{count(stats.followers)}</strong><small>Followers</small></div><div><strong>{count(stats.following)}</strong><small>Following</small></div></div><div className="profile-gallery-head"><div><span className="eyebrow">PERSONAL ARCHIVE</span><h3>Etalase Karya & Postingan</h3></div><span>{posts.length} ITEM</span></div>{posts.length === 0 ? <div className="gallery-empty">Belum ada karya. Postingan pertama akan muncul di galeri ini.</div> : <div className="profile-gallery">{posts.map((post) => <button className="gallery-tile" key={post.id} onClick={() => setView("feed")}><span>{post.category}</span><b>{post.caption.slice(0, 72) || "Media tanpa caption"}</b></button>)}</div>}<button className="secondary-button back-button" onClick={openProfile}>Buka Profile Studio</button></section>}
         </section>
 
-        <aside className="right-column"><section className="bento-card creator-room"><div className="room-header"><div><span className="eyebrow">ARL WORKSPACE</span><h2>Studio & Arsip</h2></div><span className="room-indicator">PRIVATE</span></div><div className="studio-orbit"><div className="orbit-ring ring-one" /><div className="orbit-ring ring-two" /><div className="orbit-core"><img src="/arl-community-emblem.svg" alt="ARL community emblem"/></div></div><div className="workspace-info"><b>Ruang kreator pribadi</b><p>Terbitkan karya langsung ke GitHub repository database.</p></div><div className="room-menu"><button onClick={() => creator ? setComposerOpen(true) : setLoginOpen(true)}><span className="menu-icon">＋</span><span><b>Studio Upload</b><small>Foto, video, dan audio</small></span><i>↗</i></button><button onClick={() => setView("profile")}><span className="menu-icon">▦</span><span><b>Galeri Profil</b><small>Lihat karya publik</small></span><i>↗</i></button></div><div className="room-note">Setiap publikasi membuat commit metadata dan media ke repository database.</div></section>
-          <section className="bento-card storage-card"><div className="panel-heading"><h2>Media Vault</h2><span className="vault-icon">▤</span></div><p className="panel-subtitle">File media dan metadata disimpan di GitHub.</p><div className="storage-row"><span>Database</span><b className={databaseReady ? "good-state" : "wait-state"}>{databaseReady ? "Connected" : "Unavailable"}</b></div><div className="storage-row"><span>Repository</span><b>arl-database</b></div><div className="storage-row"><span>Format</span><b>JPG · PNG · MP4 · MP3</b></div><div className="storage-foot">Maksimal 4 MB per file · 6 media per post</div></section>
+        <aside className="right-column">
+          <section className="bento-card creator-room arl-trending-panel">
+            <div className="room-header"><div><span className="eyebrow">COMMUNITY PULSE</span><h2>Trending Signals</h2></div><span className="room-indicator">PREVIEW</span></div>
+            <p className="panel-subtitle">Topik editorial untuk eksplorasi. Angka berikut adalah contoh tampilan, bukan analytics live.</p>
+            <div className="arl-trend-list">
+              <button onClick={() => { setQuery("#CreativeCoding"); setCategory("Semua"); setView("feed"); }}><span><b>#CreativeCoding</b><small>Build · Design · Code</small></span><svg viewBox="0 0 70 25" aria-label="Trend preview"><path d="M2 20 13 16 24 18 35 9 46 13 57 5 68 3" fill="none" stroke="#6a8e81" strokeWidth="2" strokeLinecap="round"/></svg></button>
+              <button onClick={() => { setQuery("#VisualJournal"); setCategory("Semua"); setView("feed"); }}><span><b>#VisualJournal</b><small>Art direction · Process</small></span><svg viewBox="0 0 70 25" aria-label="Trend preview"><path d="M2 19 13 18 24 12 35 15 46 7 57 9 68 3" fill="none" stroke="#8193c2" strokeWidth="2" strokeLinecap="round"/></svg></button>
+              <button onClick={() => { setQuery("#IndieMakers"); setCategory("Semua"); setView("feed"); }}><span><b>#IndieMakers</b><small>Solo products · Startup</small></span><svg viewBox="0 0 70 25" aria-label="Trend preview"><path d="M2 19 13 13 24 16 35 11 46 12 57 6 68 7" fill="none" stroke="#b68d5e" strokeWidth="2" strokeLinecap="round"/></svg></button>
+            </div>
+          </section>
+          <section className="bento-card storage-card arl-active-nodes">
+            <div className="panel-heading"><h2>Active Nodes</h2><span className="vault-icon"><ARLIcon name="users"/></span></div>
+            <p className="panel-subtitle">Jaringan profil akan aktif setelah sistem multi-pengguna dirilis.</p>
+            <div className="arl-node-owner"><span className="arl-node-mark">AR</span><span><b>{profile.displayName}</b><small>@{profile.handle} · Profile owner</small></span><span className="arl-node-state">OWNER</span></div>
+            <button className="arl-invite-node" onClick={() => setNotice("Undangan kreator akan diaktifkan saat registrasi dan social graph tersedia.")}>Invite a creator <ARLIcon name="arrow"/></button>
+          </section>
+          <section className="bento-card storage-card arl-spaces">
+            <div className="panel-heading"><h2>Community Spaces</h2><img src="/arl-community-emblem.svg" alt="" /></div>
+            <div className="arl-space-row"><span className="arl-space-glyph">01</span><span><b>Creator's Corner</b><small>Discussion room · Preview</small></span><ARLIcon name="arrow"/></div>
+            <div className="arl-space-row"><span className="arl-space-glyph">02</span><span><b>Build in Public</b><small>Work in progress · Preview</small></span><ARLIcon name="arrow"/></div>
+            <p className="arl-space-note">Room chat, membership, and moderation require the next community backend stage.</p>
+          </section>
+          <section className="bento-card storage-card">
+            <div className="panel-heading"><h2>Media Vault</h2><span className="vault-icon">▤</span></div>
+            <p className="panel-subtitle">File media dan metadata disimpan di GitHub.</p>
+            <div className="storage-row"><span>Database</span><b className={databaseReady ? "good-state" : "wait-state"}>{databaseReady ? "Connected" : "Unavailable"}</b></div>
+            <div className="storage-row"><span>Repository</span><b>arl-database</b></div>
+            <div className="storage-row"><span>Format</span><b>JPG · PNG · MP4 · MP3</b></div>
+            <div className="storage-foot">Maksimal 4 MB per file · 6 media per post</div>
+          </section>
         </aside>
       </main>
 
