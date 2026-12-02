@@ -1,22 +1,47 @@
 # ARL — Arifi Razzaq Library
 
-**Version 0.1.1** · Next.js 16 · React 19 · TypeScript · GitHub file-backed storage
+**Version 0.2.0** · Next.js 16 · React 19 · TypeScript · GitHub file-backed content storage
 
-ARL is a creator-led social platform and personal media archive for visual work, writing, audio, video, and process stories. The application and its content repository are intentionally separate:
+ARL is a creator community and personal media library for visual work, writing, audio, video, and the process behind each project. The product identity is **ARL**; the public creator identity is **ARVEN** (`@arvenjiho`). This is not Aether.
 
-- App source: https://github.com/razzaqinspires/arl
-- File database: https://github.com/razzaqinspires/arl-database
+- Application source: https://github.com/razzaqinspires/arl
+- Content database: https://github.com/razzaqinspires/arl-database
 
-## Storage architecture
+## Release 0.2.0
 
-ARL does not use Supabase or PostgreSQL. Every published post and media object is committed to the dedicated `arl-database` GitHub repository.
+### Brand and visual system
+- Custom SVG brand mark, wordmark, founder badge, community emblem, app icon, and shared action-icon sprite.
+- Consistent 1.8–2 px SVG stroke treatment for navigation and interaction controls.
+- Responsive 3-column creator workspace with mobile navigation, profile and feed surfaces.
+
+### Profile Studio
+- Profile Studio opens from creator identity and profile entry points across the interface.
+- Editable display name, username, biography, role/specialization, location, website, and join date.
+- Four cover presets: Aurora, Botanical, Nocturne, and Paper.
+- Custom avatar and cover upload (JPEG, PNG, WebP, maximum 4 MB per image).
+- Three profile tabs: Posts & Activity, Gallery & My Canvas, Followers & Connections.
+- Visual gallery and image lightbox.
+- Profile metadata and avatar/cover files persist to the GitHub content database through authenticated server routes.
+
+### Feed, stories and discovery
+- Post stream with topic filtering, searchable captions, creator links, media previews, resonance controls, bookmarks and sharing.
+- Story composer and viewer with a progress indicator.
+- Stories are published to GitHub with an `expires_at` timestamp and are hidden from the feed after 24 hours.
+- Discovery rail includes Trending Signals, Active Nodes, Community Spaces, and Media Vault.
+- Demo/preview metrics and suggested profiles are labelled as preview information, not real-time network analytics.
+
+## Architecture and storage
+
+The app source and published content remain separate repositories. The application uses Next.js server routes to read/write the GitHub content repository. No GitHub token is exposed to browser code.
 
 - Post documents: `posts/YYYY/MM/{postId}/post.json`
-- Media objects: `media/YYYY/MM/{mediaId}.{ext}`
+- Post media: `media/YYYY/MM/{mediaId}.{ext}`
 - Feed index: `index/posts.json`
-- Staged upload manifests: `staged-media/{mediaId}.json` (removed after publication)
-
-Publication writes post metadata and the feed index in a Git Data API commit. Media bytes are committed separately when uploaded; the published post then references those stored objects. Concurrent index changes use a non-force branch update with bounded conflict retries.
+- Staged uploads: `staged-media/{mediaId}.json`
+- Story documents: `stories/YYYY/MM/{storyId}/story.json`
+- Story index: `index/stories.json`
+- Creator profile: `profiles/arvenjiho/profile.json`
+- Profile images: `profiles/arvenjiho/avatar/{id}.{ext}` and `profiles/arvenjiho/cover/{id}.{ext}`
 
 ## Quick start
 
@@ -30,28 +55,31 @@ npm run dev
 
 ## Required environment
 
-Set these values in Vercel; never commit the token:
+Configure these in Vercel or your host. Never commit the GitHub token.
 
 - `ARL_DATABASE_REPOSITORY=razzaqinspires/arl-database`
 - `ARL_DATABASE_BRANCH=main`
-- `ARL_DATABASE_TOKEN`: GitHub fine-grained personal access token restricted to the `arl-database` repository, with Contents read/write.
+- `ARL_DATABASE_TOKEN`: GitHub fine-grained token scoped to `arl-database`, Contents read/write.
 - `ARL_ADMIN_PASSWORD`: unique creator password, at least 20 characters.
 - `ARL_SESSION_SECRET`: high-entropy secret, at least 32 characters.
 
-The GitHub token is used only in server-side route handlers. Do not expose it through `NEXT_PUBLIC_*` variables or commit it to source control.
+The content repository is public in this release. Profile information, published media, posts, and story images stored there are publicly readable. Do not store private drafts, passwords, private messages, access tokens, or sensitive personal information in that repository.
 
-## Publish flow
+## Current feature boundaries
 
-1. Creator signs in using the server-verified password.
-2. Upload endpoint validates MIME type, signature, and a 4 MB per-file limit, then writes the media object and a temporary manifest to GitHub.
-3. Post endpoint reads the staged manifests, creates `post.json`, updates `index/posts.json`, removes the temporary manifests, and advances the repository branch.
-4. Feed reads the index and corresponding post documents from GitHub.
+ARL 0.2.0 is a single-creator release. Profile metadata/media, posts, post media and story records persist server-side in the GitHub database. Stories are hidden after their 24-hour expiry when the story list is read; the source media files remain in the repository for audit/retention and are not automatically deleted.
 
-Maximum six media files per post. The early MVP is optimized for a single creator and low write volume; GitHub is file-backed persistence, not a transactional high-throughput database.
+Resonance, bookmarks, and follow controls are browser-side interactions. Comments/replies are not yet a shared messaging service. Trending values and Active Nodes are preview surfaces, not live analytics or presence. Community Spaces are visual previews without room membership, chat, or moderation. Followers-only and Circle privacy are not available while the content database is public.
 
-## Security and visibility
+## API surface
 
-The database repository is currently public. All media and post documents stored there are publicly accessible by design. Do not store private drafts, passwords, private messages, access tokens, or sensitive personal information in it. To keep data private, change the database repository visibility to Private and retain the server-side token for read and write access.
+- `GET /api/profile` — read creator profile.
+- `POST /api/profile` — update profile; creator session required.
+- `POST /api/profile/media` — upload avatar/cover; creator session required.
+- `GET /api/stories` — list active stories (unexpired only).
+- `POST /api/stories` — publish 24-hour story; creator session required.
+- `POST /api/media/upload` — stage validated media for post/story publication.
+- `GET /api/posts` / `POST /api/posts` — list/publish posts.
 
 ## Quality checks
 
@@ -62,12 +90,14 @@ npm run lint
 npm run build
 ```
 
-## Documentation
+## Product documentation
 
+- [Detailed product requirements](docs/PRODUCT_REQUIREMENTS.md)
+- [Profile Studio](docs/PROFILE_STUDIO.md)
+- [Brand asset inventory](docs/BRAND_ASSETS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Storage operations](docs/OPERATIONS.md)
 - [Data model](docs/DATA_MODEL.md)
-- [GitHub handoff](docs/GITHUB_HANDOFF.md)
 - [Security policy](SECURITY.md)
 
 © Arifi Razzaq. All rights reserved.
