@@ -1,9 +1,11 @@
 {
   "name": "arl-social-library",
-  "version": "0.1.1",
+  "version": "0.2.1",
   "private": true,
   "description": "ARL — Arifi Razzaq Library, creator-led social media backed by a GitHub file repository.",
-  "engines": { "node": ">=22.16.0 <23" },
+  "engines": {
+    "node": ">=22.16.0 <23"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

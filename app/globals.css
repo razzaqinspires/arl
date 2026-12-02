@@ -446,3 +446,12 @@ a { color: inherit; text-decoration: none; }
 .comment-form button{width:38px;display:grid;place-items:center;border:0;border-radius:7px;background:var(--ink);color:#fff}
 .comment-form button svg{width:16px;height:16px}
 @media(max-width:760px){.audience-select{max-width:100%}.composer-bottom{flex-wrap:wrap}.composer-bottom select{flex:1 1 40%}.composer-bottom .primary-button{flex:1 1 100%}.comments-card{width:calc(100% - 24px)}}
+
+
+/* ARL 0.2.1 — profile identity consistency and accessible triggers */
+.identity-banner,.profile-cover{background-size:cover;background-position:center;background-repeat:no-repeat}
+.profile-name-trigger{width:100%;border:0;padding:0;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.profile-name-trigger:focus-visible,.post-author:focus-visible,.post-avatar:focus-visible,.avatar-large:focus-visible,.avatar-profile:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.post-author{padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.post-author b,.post-author small{display:block}
+.identity-banner[style*="url("] .online-label{background:rgba(15,22,29,.62);border-color:rgba(255,255,255,.35);color:#fff}

@@ -36,6 +36,22 @@ function timeLabel(value: string) {
 function count(value: number) {
   return new Intl.NumberFormat("id-ID", { notation: value >= 10000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(value);
 }
+function profileCoverBackground(theme: string) {
+  const themes: Record<string, string> = {
+    aurora: "linear-gradient(120deg,#17233e 0%,#344b66 48%,#9b765d 100%)",
+    botanical: "radial-gradient(circle at 72% 18%,#a8b69a 0 8%,transparent 9%),linear-gradient(120deg,#26382e,#526b54 54%,#c0a27a)",
+    nocturne: "radial-gradient(circle at 75% 28%,#b99a68 0 2%,transparent 2.5%),linear-gradient(125deg,#111827,#28284b 55%,#58465e)",
+    paper: "repeating-linear-gradient(135deg,#e5ddca 0 2px,#d2c7b0 2px 4px)",
+  };
+  return themes[theme] || themes.aurora;
+}
+function profileCoverLayers(profile: ProfileData) {
+  const fallback = profileCoverBackground(profile.coverTheme);
+  return profile.coverUrl ? "url(" + JSON.stringify(profile.coverUrl) + "), " + fallback : fallback;
+}
+function profileInitials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() || "").join("") || "AR";
+}
 
 export default function ARLStudio() {
   const [view, setView] = useState<"feed" | "profile" | "bookmarks">("feed");
@@ -290,8 +306,8 @@ export default function ARLStudio() {
 
       <main className="bento-layout">
         <aside className="left-column">
-          <section className="bento-card identity-card"><div className="identity-banner"><span className="online-label"><i />{databaseReady ? "GitHub database tersambung" : "Mode pratinjau"}</span></div><div className="identity-body">
-            <button className="avatar-large profile-avatar-trigger" onClick={openProfile} aria-label="Buka Profile Studio"><span>AR</span>{profile.avatarUrl && <img src={profile.avatarUrl} alt="Foto profil ARVEN" onError={(event) => { event.currentTarget.style.display = "none"; }}/>}<span className="avatar-camera-hint"><ARLIcon name="camera"/></span></button><div className="identity-name-row" role="button" tabIndex={0} onClick={openProfile} onKeyDown={(event) => { if (event.key === "Enter") openProfile(); }}><div><h1>{profile.displayName}</h1><p>@{profile.handle}</p></div><span className="creator-badge">Founder</span></div>
+          <section className="bento-card identity-card"><div className="identity-banner" style={{ backgroundImage: profileCoverLayers(profile) }}><span className="online-label"><i />{databaseReady ? "GitHub database tersambung" : "Mode pratinjau"}</span></div><div className="identity-body">
+            <button className="avatar-large profile-avatar-trigger" onClick={openProfile} aria-label="Buka Profile Studio"><span>{profileInitials(profile.displayName)}</span>{profile.avatarUrl && <img src={profile.avatarUrl} alt={"Foto profil " + profile.displayName} onError={(event) => { event.currentTarget.style.display = "none"; }}/>}<span className="avatar-camera-hint"><ARLIcon name="camera"/></span></button><button type="button" className="identity-name-row profile-name-trigger" onClick={openProfile}><span><h1>{profile.displayName}</h1><p>@{profile.handle}</p></span><span className="creator-badge">Founder</span></button>
             <p className="bio">{profile.bio}</p>
             <div className="stats-strip"><div><strong>{count(stats.followers)}</strong><small>Followers</small></div><div><strong>{count(stats.following)}</strong><small>Following</small></div><div><strong>{count(stats.works)}</strong><small>Karya</small></div></div>
             <button className="primary-button profile-button" onClick={openProfile}>Buka Galeri Profil <span>↗</span></button>
@@ -306,7 +322,7 @@ export default function ARLStudio() {
             <div className="category-scroller">{CATEGORIES.map((item) => <button key={item} onClick={() => setCategory(item)} className={"category-chip " + (category === item ? "selected" : "")}>{item}</button>)}</div>
             {notice && <div className="notice-line" role="status">{notice}</div>}
             {visiblePosts.length === 0 ? <section className="bento-card empty-feed"><span className="empty-mark">ARL</span><h3>{databaseReady ? "Belum ada karya di feed" : "ARL siap disambungkan"}</h3><p>{databaseReady ? "Postingan publik akan muncul setelah diterbitkan." : "Database GitHub belum dapat dibaca. Periksa konfigurasi repository."}</p><button className="primary-button" onClick={() => creator ? setComposerOpen(true) : setLoginOpen(true)}>{creator ? "Buat Postingan Pertama" : "Masuk Creator"} <span>→</span></button></section> : <div className="feed-stream">{visiblePosts.map((post) => <article className="bento-card post-card" key={post.id}>
-              <div className="post-head"><button className="post-avatar" onClick={openProfile} aria-label="Buka profil kreator"><span>{post.display_name.slice(0, 1).toUpperCase()}</span>{profile.avatarUrl && <img src={profile.avatarUrl} alt={profile.displayName} onError={(event) => { event.currentTarget.style.display = "none"; }}/>}</button><div className="post-author" role="button" tabIndex={0} onClick={openProfile}><b>{post.display_name}</b><small>@{post.handle} · {timeLabel(post.published_at || post.created_at)}</small></div><span className="post-tag">{post.category}</span></div>
+              <div className="post-head"><button className="post-avatar" onClick={openProfile} aria-label="Buka profil kreator"><span>{post.display_name.slice(0, 1).toUpperCase()}</span>{profile.avatarUrl && <img src={profile.avatarUrl} alt={profile.displayName} onError={(event) => { event.currentTarget.style.display = "none"; }}/>}</button><button type="button" className="post-author" onClick={openProfile}><b>{post.display_name}</b><small>@{post.handle} · {timeLabel(post.published_at || post.created_at)}</small></button><span className="post-tag">{post.category}</span></div>
               {post.caption && <CaptionText text={post.caption}/>}
               {post.media?.length > 0 && <div className={"post-media media-" + post.media.length}>{post.media.map((media) => media.type === "video" ? <video key={media.id} controls preload="metadata" src={media.url} /> : media.type === "audio" ? <audio key={media.id} controls preload="metadata" src={media.url} /> : <div className="post-media-image" key={media.id}><img src={media.url} alt="Lampiran karya" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }}/><span>ARL MEDIA</span></div>)}</div>}
               <div className="post-footer"><div className="post-actions">
@@ -317,7 +333,7 @@ export default function ARLStudio() {
                 <button className="mini-action" onClick={() => void sharePost(post)}><ARLIcon name="share"/> Bagikan</button>
               </div><span className="published-label">Terpublikasi</span></div>
             </article>)}</div>}
-          </> : <section className="bento-card profile-showcase"><div className="profile-cover"><span>ARL / CREATOR PROFILE</span></div><div className="profile-overview"><button className="avatar-profile" onClick={openProfile} aria-label="Buka Profile Studio">{profile.avatarUrl ? <img src={profile.avatarUrl} alt={profile.displayName} onError={(event) => { event.currentTarget.style.display = "none"; }}/> : "AR"}</button><div className="profile-details"><h2>ARVEN</h2><b>@arvenjiho · Indonesia</b><p>Membangun produk digital, eksperimen AI, dan desain antarmuka generasi baru.</p></div><span className="creator-badge">Creator</span></div><div className="profile-stat-grid"><div><strong>{count(stats.works)}</strong><small>Karya diterbitkan</small></div><div><strong>{count(stats.followers)}</strong><small>Followers</small></div><div><strong>{count(stats.following)}</strong><small>Following</small></div></div><div className="profile-gallery-head"><div><span className="eyebrow">PERSONAL ARCHIVE</span><h3>Etalase Karya & Postingan</h3></div><span>{posts.length} ITEM</span></div>{posts.length === 0 ? <div className="gallery-empty">Belum ada karya. Postingan pertama akan muncul di galeri ini.</div> : <div className="profile-gallery">{posts.map((post) => <button className="gallery-tile" key={post.id} onClick={() => setView("feed")}><span>{post.category}</span><b>{post.caption.slice(0, 72) || "Media tanpa caption"}</b></button>)}</div>}<button className="secondary-button back-button" onClick={openProfile}>Buka Profile Studio</button></section>}
+          </> : <section className="bento-card profile-showcase"><div className="profile-cover" style={{ backgroundImage: profileCoverLayers(profile) }}><span>ARL / CREATOR PROFILE</span></div><div className="profile-overview"><button className="avatar-profile" onClick={openProfile} aria-label="Buka Profile Studio">{profile.avatarUrl ? <img src={profile.avatarUrl} alt={profile.displayName} onError={(event) => { event.currentTarget.style.display = "none"; }}/> : profileInitials(profile.displayName)}</button><div className="profile-details"><h2>{profile.displayName}</h2><b>@{profile.handle} · {profile.location}</b><p>{profile.bio}</p></div><span className="creator-badge">Founder</span></div><div className="profile-stat-grid"><div><strong>{count(stats.works)}</strong><small>Karya diterbitkan</small></div><div><strong>{count(stats.followers)}</strong><small>Followers</small></div><div><strong>{count(stats.following)}</strong><small>Following</small></div></div><div className="profile-gallery-head"><div><span className="eyebrow">PERSONAL ARCHIVE</span><h3>Etalase Karya & Postingan</h3></div><span>{posts.length} ITEM</span></div>{posts.length === 0 ? <div className="gallery-empty">Belum ada karya. Postingan pertama akan muncul di galeri ini.</div> : <div className="profile-gallery">{posts.map((post) => <button className="gallery-tile" key={post.id} onClick={() => setView("feed")}><span>{post.category}</span><b>{post.caption.slice(0, 72) || "Media tanpa caption"}</b></button>)}</div>}<button className="secondary-button back-button" onClick={openProfile}>Buka Profile Studio</button></section>}
         </section>
 
         <aside className="right-column">

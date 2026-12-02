@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 — 2026-12-03
+
+- Synced saved profile cover themes and custom cover art across the sidebar card and legacy profile view.
+- Removed hard-coded creator identity from the legacy profile surface; it now reads the persisted Profile Studio record.
+- Replaced clickable role-based name containers with native buttons and explicit keyboard focus styling.
+- Updated package and documentation version metadata.
+
 ## 0.2.0 — 2026-12-02
 
 ### Brand and UI

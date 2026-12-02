@@ -1,11 +1,17 @@
 # ARL — Arifi Razzaq Library
 
-**Version 0.2.0** · Next.js 16 · React 19 · TypeScript · GitHub file-backed content storage
+**Version 0.2.1** · Next.js 16 · React 19 · TypeScript · GitHub file-backed content storage
 
 ARL is a creator community and personal media library for visual work, writing, audio, video, and the process behind each project. The product identity is **ARL**; the public creator identity is **ARVEN** (`@arvenjiho`). This is not Aether.
 
 - Application source: https://github.com/razzaqinspires/arl
 - Content database: https://github.com/razzaqinspires/arl-database
+
+## Release 0.2.1
+
+- Saved cover themes and custom cover art now propagate to the sidebar identity card and the legacy profile page, with a layered theme fallback behind custom images.
+- The legacy profile surface now reads the saved creator identity instead of hard-coded ARVEN copy.
+- Creator names in the feed use native keyboard-accessible buttons; profile names and avatars share the Profile Studio action.
 
 ## Release 0.2.0
 
