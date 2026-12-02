@@ -24,7 +24,7 @@ export type ProfilePost = {
   display_name: string;
   media: { id: string; url: string; type: string; mimeType: string; name?: string }[];
 };
-type ProfileStats = { works: number; followers: number; following: number };
+type ProfileStats = { works: number; followers: number; following: number; impact: number };
 type Props = {
   profile: ProfileData;
   posts: ProfilePost[];
@@ -177,6 +177,7 @@ export function ProfileStudio({ profile, posts, stats, creator, onClose, onSave,
 
       <div className="profile-studio-stats">
         <button onClick={() => setTab("posts")}><b>{stats.works}</b><small>Postingan</small></button>
+        <button onClick={() => setTab("posts")}><b>{stats.impact}</b><small>Impact</small></button>
         <button onClick={() => setTab("connections")}><b>{stats.followers + following.size}</b><small>Followers</small></button>
         <button onClick={() => setTab("connections")}><b>{stats.following + following.size}</b><small>Following</small></button>
         <button onClick={() => setTab("gallery")}><b>{gallery.length}</b><small>My Canvas</small></button>
