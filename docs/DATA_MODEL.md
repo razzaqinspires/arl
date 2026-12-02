@@ -1,12 +1,8 @@
 # Data model
 
-- `profiles`: creator profile and identity metadata.
-- `posts`: text, category, visibility, ownership, and publication timestamp.
-- `media_assets`: MIME, size, checksum, storage object path, and public URL.
-- `reactions` / `comments`: engagement records tied to posts and profiles.
-- `follows`: directed creator relationships.
-- `stories`: ephemeral creator media metadata.
-- `conversations` / `messages`: direct-message schema foundation.
-- `notifications`: activity records for creators.
+- `posts/YYYY/MM/{postId}/post.json`: canonical post metadata and media references.
+- `media/YYYY/MM/{mediaId}.{ext}`: uploaded media bytes.
+- `staged-media/{mediaId}.json`: short-lived media manifest, removed on successful publication.
+- `index/posts.json`: ordered post IDs, paths, and publication timestamps.
 
-The schema is a foundation. A table existing does not imply the corresponding UI/API is enabled in release 0.1.0.
+The index is derived lookup metadata. Post JSON documents are canonical. Empty indexes/event sets are intentional; do not add fabricated activity.
