@@ -1,9 +1,9 @@
 {
   "name": "arl-social-library",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
-  "description": "ARL — Arifi Razzaq Library, creator-led social media and media archive.",
-  "engines": { "node": ">=22.16.0 <27" },
+  "description": "ARL — Arifi Razzaq Library, creator-led social media backed by a GitHub file repository.",
+  "engines": { "node": ">=22.16.0 <23" },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -11,7 +11,6 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "check:env": "node scripts/check-env.mjs",
     "check": "npm run test && npm run typecheck && npm run lint"
   },
   "dependencies": {
