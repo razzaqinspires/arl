@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 — 2026-12-03
+
+- Restricted My Canvas to visual assets from the creator's own published posts.
+- Corrected follower/following counter arithmetic; local follows affect only the following count.
+- Added initials fallback for failed gallery images instead of leaving empty image tiles.
+- Added Escape-key dismissal for Profile Studio, cover picker, edit dialog, and lightbox.
+- Improved keyboard focus visibility and disabled-state affordances in Profile Studio.
+
+
 ## 0.2.1 — 2026-12-03
 
 - Synced saved profile cover themes and custom cover art across the sidebar card and legacy profile view.
