@@ -1,11 +1,19 @@
 # ARL — Arifi Razzaq Library
 
-**Version 0.2.1** · Next.js 16 · React 19 · TypeScript · GitHub file-backed content storage
+**Version 0.2.2** · Next.js 16 · React 19 · TypeScript · GitHub file-backed content storage
 
 ARL is a creator community and personal media library for visual work, writing, audio, video, and the process behind each project. The product identity is **ARL**; the public creator identity is **ARVEN** (`@arvenjiho`). This is not Aether.
 
 - Application source: https://github.com/razzaqinspires/arl
 - Content database: https://github.com/razzaqinspires/arl-database
+
+## Release 0.2.2
+
+- My Canvas now displays only visual assets from the creator's own published posts.
+- Follower counts no longer increase when the creator follows a suggested account locally.
+- Failed gallery images use the designed initials fallback instead of leaving empty tiles.
+- Profile Studio, cover picker, edit dialog, and gallery lightbox can be dismissed with Escape.
+- Added visible keyboard focus and disabled-state styling to profile controls.
 
 ## Release 0.2.1
 
