@@ -87,8 +87,14 @@ export function ProfileStudio({ profile, posts, stats, creator, onClose, onSave,
   const avatarRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
   const ownPosts = useMemo(() => posts.filter((post) => post.handle === profile.handle), [posts, profile.handle]);
-  const gallery = useMemo(() => posts.flatMap((post) => post.media.filter((media) => media.type === "image").map((media) => ({ id: media.id, url: media.url, caption: post.caption, category: post.category }))), [posts]);
+  const gallery = useMemo(() => ownPosts.flatMap((post) => post.media.filter((media) => media.type === "image").map((media) => ({ id: media.id, url: media.url, caption: post.caption, category: post.category }))), [ownPosts]);
   const cover = COVER_PRESETS.find((item) => item.id === profile.coverTheme)?.background || COVER_PRESETS[0].background;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") { if (lightbox) setLightbox(null); else if (editing) setEditing(false); else if (coverPicker) setCoverPicker(false); else onClose(); } };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightbox, editing, coverPicker, onClose]);
 
   useEffect(() => {
     try {
@@ -178,7 +184,7 @@ export function ProfileStudio({ profile, posts, stats, creator, onClose, onSave,
       <div className="profile-studio-stats">
         <button onClick={() => setTab("posts")}><b>{stats.works}</b><small>Postingan</small></button>
         <button onClick={() => setTab("posts")}><b>{stats.impact}</b><small>Impact</small></button>
-        <button onClick={() => setTab("connections")}><b>{stats.followers + following.size}</b><small>Followers</small></button>
+        <button onClick={() => setTab("connections")}><b>{stats.followers}</b><small>Followers</small></button>
         <button onClick={() => setTab("connections")}><b>{stats.following + following.size}</b><small>Following</small></button>
         <button onClick={() => setTab("gallery")}><b>{gallery.length}</b><small>My Canvas</small></button>
       </div>
@@ -196,7 +202,7 @@ export function ProfileStudio({ profile, posts, stats, creator, onClose, onSave,
         </>}
         {tab === "gallery" && <>
           <div className="profile-content-heading"><div><b>Gallery & My Canvas</b><small>Media visual dari publikasi ARL</small></div><span>{gallery.length} ASSETS</span></div>
-          {gallery.length === 0 ? <div className="profile-empty"><b>Galeri belum berisi media.</b><span>Foto yang diterbitkan akan muncul sebagai grid portofolio.</span></div> : <div className="profile-gallery">{gallery.map((item) => <button key={item.id} onClick={() => setLightbox(item.url)}><img src={item.url} alt={item.caption || "Karya visual ARL"} loading="lazy" onError={(event) => { event.currentTarget.style.opacity = "0"; }}/> <span>{item.category}</span></button>)}</div>}
+          {gallery.length === 0 ? <div className="profile-empty"><b>Galeri belum berisi media.</b><span>Foto yang diterbitkan akan muncul sebagai grid portofolio.</span></div> : <div className="profile-gallery">{gallery.map((item) => <button key={item.id} onClick={() => setLightbox(item.url)}><Photo src={item.url} name={item.caption || "Karya visual ARL"}/> <span>{item.category}</span></button>)}</div>}
         </>}
         {tab === "connections" && <>
           <div className="profile-content-heading"><div><b>Pengikut & Koneksi</b><small>Daftar kreator rekomendasi</small></div><span>{following.size} FOLLOWING</span></div>
