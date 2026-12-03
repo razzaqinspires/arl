@@ -80,3 +80,11 @@
 .profile-lightbox img{max-width:94vw;max-height:88vh;object-fit:contain}
 .ps-mark{display:inline-grid;place-items:center;width:100%;height:100%;background:#e3eae5;color:#3f6256;font:700 13px var(--display)}
 @media(max-width:760px){.profile-studio-backdrop{padding:0;align-items:end}.profile-studio-modal{max-height:95vh;border-radius:16px 16px 0 0}.profile-studio-cover{min-height:158px;padding:15px}.profile-studio-identity{padding:0 14px 15px;gap:10px;margin-top:-35px;flex-wrap:wrap}.profile-studio-avatar{width:76px;height:76px;flex-basis:76px;border-radius:20px}.profile-studio-info{padding-top:40px;min-width:calc(100% - 90px)}.profile-display-name h2{font-size:25px}.profile-edit-trigger{margin:0 0 0 auto}.profile-studio-stats{margin:0 14px}.profile-studio-stats b{font-size:20px}.profile-studio-tabs{padding:0 14px}.profile-studio-tabs button{padding:11px 8px;font-size:9px}.profile-studio-content{padding:15px 14px 24px}.profile-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* ARL 0.2.2 — resilient profile gallery and keyboard polish */
+.profile-gallery>button{position:relative;min-height:150px;overflow:hidden;background:#e3eae5}
+.profile-gallery>button>img,.profile-gallery>button>.ps-mark{display:block;width:100%;height:100%;min-height:150px;object-fit:cover}
+.profile-gallery>button>span:last-child:not(.ps-mark){position:absolute;left:8px;bottom:8px;padding:5px 7px;border-radius:4px;background:#17202bcc;color:#fff;font-size:9px}
+.profile-studio-modal :focus-visible,.profile-edit-modal :focus-visible,.profile-lightbox :focus-visible{outline:2px solid #5578d8;outline-offset:3px}
+.profile-studio-modal button:disabled,.profile-edit-modal button:disabled{cursor:wait;opacity:.55}
