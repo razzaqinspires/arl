@@ -30,6 +30,11 @@ Profile Studio adalah satu sumber identitas creator di ARL. Modal/view ini harus
 
 ## Tab Profil
 
+- My Canvas hanya mengambil media visual dari postingan milik creator yang sedang dibuka; media kreator lain tidak boleh tercampur.
+- Jika gambar galeri gagal dimuat, tile harus menampilkan fallback inisial ARL, bukan tile kosong atau broken-image icon.
+- Angka Followers tidak boleh ditambah dari aksi Follow lokal; aksi lokal hanya memengaruhi angka Following pada browser tersebut.
+- Modal, editor, cover picker, dan lightbox harus dapat ditutup dengan tombol Escape.
+
 1. **Postingan & Aktivitas** — daftar post yang diterbitkan creator, urutan terbaru, dan aksi cepat untuk membuat post.
 2. **Galeri & My Canvas** — grid media visual dari post, label kategori, dan lightbox untuk pratinjau ukuran penuh.
 3. **Pengikut & Koneksi** — daftar koneksi, status Follow/Following, dan rekomendasi creator. Setiap contoh atau rekomendasi harus diberi label preview sampai sumber social graph sebenarnya aktif.
